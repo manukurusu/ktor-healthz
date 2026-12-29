@@ -2,7 +2,7 @@
 
 **Minimalist, Kotlin-first health & monitoring for Ktor.**
 
-A lightweight health-check library for [Ktor](https://ktor.io/), designed to provide simple, extensible application health monitoring.
+A lightweight health check library for [Ktor](https://ktor.io/), designed to provide simple, extensible application health monitoring.
 
 ## Principles
 
