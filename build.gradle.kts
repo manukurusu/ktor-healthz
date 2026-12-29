@@ -4,10 +4,10 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.ktlin.gradle)
+    alias(libs.plugins.vanniktech.publish)
 }
 
 group = "dev.kurusu"
-version = "0.1.0-SNAPSHOT"
 
 kotlin {
     jvmToolchain(25)
@@ -65,4 +65,61 @@ providers.gradleProperty("ktorTestVersion").orNull?.let { ktorVersion ->
                 }
             }
         }
+}
+
+mavenPublishing {
+    publishToMavenCentral()
+    if (!version.toString().endsWith("-SNAPSHOT")) {
+        signAllPublications()
+    }
+
+    coordinates(group.toString(), "ktor-healthz", version.toString())
+
+    pom {
+        name = "ktor-healthz"
+        description = "Minimalist, reflection-free health check plugin for Ktor."
+        inceptionYear = "2026"
+        url = "https://github.com/manukurusu/ktor-healthz"
+
+        licenses {
+            license {
+                name = "The MIT License"
+                url = "https://opensource.org/licenses/MIT"
+                distribution = "repo"
+            }
+        }
+        developers {
+            developer {
+                id = "manukurusu"
+                name = "Manuel"
+                email = "manu.kurusu@gmail.com"
+                url = "https://github.com/manukurusu"
+                organization = "Individual"
+                organizationUrl = "https://github.com/manukurusu"
+            }
+        }
+        scm {
+            url = "https://github.com/manukurusu/ktor-healthz"
+            connection = "scm:git:git://github.com/manukurusu/ktor-healthz.git"
+            developerConnection = "scm:git:ssh://git@github.com/manukurusu/ktor-healthz.git"
+        }
+    }
+}
+
+tasks
+    .matching {
+        it.name.startsWith("publish") && it.name.contains("MavenCentral")
+    }.configureEach {
+        val currentVersion = project.version.toString()
+        doFirst {
+            require(!currentVersion.endsWith("-SNAPSHOT")) {
+                "Refusing to publish SNAPSHOT version ($currentVersion) to Maven Central."
+            }
+        }
+    }
+
+tasks.withType<Jar>().configureEach {
+    from(rootProject.layout.projectDirectory.file("LICENSE")) {
+        into("META-INF")
+    }
 }
