@@ -39,6 +39,30 @@ dependencies {
     testImplementation(libs.kotlin.test)
 }
 
+val testJavaVersion =
+    providers
+        .gradleProperty("testJavaVersion")
+        .map(String::toInt)
+        .orElse(25)
+
 tasks.test {
     useJUnitPlatform()
+    javaLauncher =
+        javaToolchains.launcherFor {
+            languageVersion = testJavaVersion.map(JavaLanguageVersion::of)
+        }
+}
+
+providers.gradleProperty("ktorTestVersion").orNull?.let { ktorVersion ->
+    configurations
+        .matching {
+            it.name in setOf("testCompileClasspath", "testRuntimeClasspath")
+        }.configureEach {
+            resolutionStrategy.eachDependency {
+                if (requested.group == "io.ktor") {
+                    useVersion(ktorVersion)
+                    because("Verify compatibility with Ktor $ktorVersion")
+                }
+            }
+        }
 }
