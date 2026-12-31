@@ -1,8 +1,10 @@
+import org.gradle.api.tasks.testing.Test
+import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-
 plugins {
-    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ktlin.gradle)
     alias(libs.plugins.vanniktech.publish)
 }
@@ -11,9 +13,35 @@ group = "dev.kurusu"
 
 kotlin {
     jvmToolchain(25)
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_21
-        freeCompilerArgs.add("-Xjdk-release=21")
+
+    jvm {
+        compilerOptions {
+            jvmTarget = JvmTarget.JVM_21
+            freeCompilerArgs.add("-Xjdk-release=21")
+        }
+
+        testRuns["test"].executionTask.configure {
+            useJUnitPlatform()
+        }
+    }
+
+    linuxX64()
+    linuxArm64()
+    mingwX64()
+    macosArm64()
+
+    sourceSets {
+        commonMain.dependencies {
+            api(libs.ktor.server.core)
+        }
+
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
+
+        jvmTest.dependencies {
+            implementation(libs.ktor.server.test.host)
+        }
     }
 }
 
@@ -33,20 +61,13 @@ ktlint {
     )
 }
 
-dependencies {
-    compileOnly(libs.ktor.server.core)
-    testImplementation(libs.ktor.server.test.host)
-    testImplementation(libs.kotlin.test)
-}
-
 val testJavaVersion =
     providers
         .gradleProperty("testJavaVersion")
         .map(String::toInt)
         .orElse(25)
 
-tasks.test {
-    useJUnitPlatform()
+tasks.named<Test>("jvmTest") {
     javaLauncher =
         javaToolchains.launcherFor {
             languageVersion = testJavaVersion.map(JavaLanguageVersion::of)
@@ -56,7 +77,8 @@ tasks.test {
 providers.gradleProperty("ktorTestVersion").orNull?.let { ktorVersion ->
     configurations
         .matching {
-            it.name in setOf("testCompileClasspath", "testRuntimeClasspath")
+            it.name.endsWith("CompileClasspath") ||
+                it.name.endsWith("RuntimeClasspath")
         }.configureEach {
             resolutionStrategy.eachDependency {
                 if (requested.group == "io.ktor") {
@@ -69,6 +91,7 @@ providers.gradleProperty("ktorTestVersion").orNull?.let { ktorVersion ->
 
 mavenPublishing {
     publishToMavenCentral()
+
     if (!version.toString().endsWith("-SNAPSHOT")) {
         signAllPublications()
     }
@@ -88,6 +111,7 @@ mavenPublishing {
                 distribution = "repo"
             }
         }
+
         developers {
             developer {
                 id = "manukurusu"
@@ -98,6 +122,7 @@ mavenPublishing {
                 organizationUrl = "https://github.com/manukurusu"
             }
         }
+
         scm {
             url = "https://github.com/manukurusu/ktor-healthz"
             connection = "scm:git:git://github.com/manukurusu/ktor-healthz.git"
@@ -111,6 +136,7 @@ tasks
         it.name.startsWith("publish") && it.name.contains("MavenCentral")
     }.configureEach {
         val currentVersion = project.version.toString()
+
         doFirst {
             require(!currentVersion.endsWith("-SNAPSHOT")) {
                 "Refusing to publish SNAPSHOT version ($currentVersion) to Maven Central."

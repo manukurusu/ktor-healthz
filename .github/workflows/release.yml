@@ -1,3 +1,4 @@
+
 name: Release
 
 on:
@@ -6,7 +7,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   publish:
@@ -23,13 +24,33 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Verify and publish
+      - name: Verify and compile all targets
+        run: |
+          ./gradlew \
+            check \
+            compileKotlinLinuxX64 \
+            compileKotlinLinuxArm64 \
+            compileKotlinMingwX64 \
+            compileKotlinMacosArm64 \
+            --stacktrace \
+            -PtestJavaVersion=25 \
+            -Pversion="${GITHUB_REF_NAME#v}"
+
+      - name: Publish to Maven Central
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_IN_MEMORY_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_IN_MEMORY_KEY_ID }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_IN_MEMORY_KEY_PASSWORD }}
-        run: >
-          ./gradlew check publishToMavenCentral --stacktrace
-          -Pversion=${GITHUB_REF_NAME#v}
+        run: |
+          ./gradlew publishToMavenCentral --stacktrace \
+            -Pversion="${GITHUB_REF_NAME#v}"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --generate-notes \
+            --verify-tag
