@@ -75,3 +75,47 @@ jobs:
             compileKotlinMacosArm64 \
             --stacktrace \
             -PktorTestVersion=${{ matrix.ktor }}
+  native-windows:
+    name: Native / mingwX64
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Compile and test
+        run: |
+          .\gradlew.bat --no-daemon `
+            compileKotlinMingwX64 `
+            mingwX64Test
+  native-macos:
+    name: Native / macosArm64
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Compile and test
+        run: |
+          ./gradlew --no-daemon \
+            compileKotlinMacosArm64 \
+            macosArm64Test
