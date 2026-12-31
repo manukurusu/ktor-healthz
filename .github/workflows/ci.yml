@@ -38,7 +38,7 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' || matrix.java != '25' }}
 
       - name: Verify
-        run: >
+        run: |
           ./gradlew check --stacktrace \
           -PtestJavaVersion=${{ matrix.java }} \
           -PktorTestVersion=${{ matrix.ktor }} \
