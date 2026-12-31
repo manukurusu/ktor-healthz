@@ -39,11 +39,11 @@ jobs:
 
       - name: Verify
         run: >
-          ./gradlew check --stacktrace
-          -PtestJavaVersion=${{ matrix.java }}
+          ./gradlew check --stacktrace \
+          -PtestJavaVersion=${{ matrix.java }} \
+          -PktorTestVersion=${{ matrix.ktor }} \
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64 \
           -PktorTestVersion=${{ matrix.ktor }}
-          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64
-              -PktorTestVersion=${{ matrix.ktor }}
 
   native:
     name: Native / Ktor ${{ matrix.ktor }}
