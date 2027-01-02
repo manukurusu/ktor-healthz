@@ -15,6 +15,8 @@ permissions:
 
 jobs:
   verify:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: JDK ${{ matrix.java }} / Ktor ${{ matrix.ktor }}
     runs-on: ubuntu-latest
     strategy:
@@ -46,6 +48,8 @@ jobs:
           -PktorTestVersion=${{ matrix.ktor }}
 
   native:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: Native / Ktor ${{ matrix.ktor }}
     runs-on: ubuntu-latest
 
@@ -76,6 +80,8 @@ jobs:
             --stacktrace \
             -PktorTestVersion=${{ matrix.ktor }}
   native-windows:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: Native / mingwX64
     runs-on: windows-latest
 
@@ -98,6 +104,8 @@ jobs:
             compileKotlinMingwX64 `
             mingwX64Test
   native-macos:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: Native / macosArm64
     runs-on: macos-15
 
@@ -119,3 +127,27 @@ jobs:
           ./gradlew --no-daemon \
             compileKotlinMacosArm64 \
             macosArm64Test
+
+  changes:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            code:
+              - 'src/**'
+              - 'build.gradle.kts'
+              - 'settings.gradle.kts'
+              - 'gradle/**'
+              - 'gradle.properties'
+              - 'gradlew'
+              - 'gradlew.bat'
