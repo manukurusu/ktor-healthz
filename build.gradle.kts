@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ktlin.gradle)
     alias(libs.plugins.vanniktech.publish)
+    alias(libs.plugins.kover)
 }
 
 group = "dev.kurusu"
@@ -147,5 +148,13 @@ tasks
 tasks.withType<Jar>().configureEach {
     from(rootProject.layout.projectDirectory.file("LICENSE")) {
         into("META-INF")
+    }
+}
+
+kover {
+    reports {
+        total {
+            xml { onCheck = true }
+        }
     }
 }
