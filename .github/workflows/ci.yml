@@ -14,7 +14,38 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            code:
+              - 'src/**'
+              - 'build.gradle.kts'
+              - 'settings.gradle.kts'
+              - 'gradle/**'
+              - 'gradle.properties'
+              - 'gradlew'
+              - 'gradlew.bat'
+
   verify:
+    needs: changes
+    if: >-
+      always() &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        needs.changes.outputs.code == 'true'
+      )
     name: JDK ${{ matrix.java }} / Ktor ${{ matrix.ktor }}
     runs-on: ubuntu-latest
     strategy:
@@ -42,10 +73,16 @@ jobs:
           ./gradlew check --stacktrace \
           -PtestJavaVersion=${{ matrix.java }} \
           -PktorTestVersion=${{ matrix.ktor }} \
-          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64 \
-          -PktorTestVersion=${{ matrix.ktor }}
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64
 
   native:
+    needs: changes
+    if: >-
+      always() &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        needs.changes.outputs.code == 'true'
+      )
     name: Native / Ktor ${{ matrix.ktor }}
     runs-on: ubuntu-latest
 
@@ -69,13 +106,19 @@ jobs:
       - name: Compile Native targets
         run: |
           ./gradlew \
-            compileKotlinLinuxX64 \
-            compileKotlinLinuxArm64 \
-            compileKotlinMingwX64 \
-            compileKotlinMacosArm64 \
-            --stacktrace \
-            -PktorTestVersion=${{ matrix.ktor }}
+          compileKotlinLinuxX64 \
+          compileKotlinLinuxArm64 \
+          --stacktrace \
+          -PktorTestVersion=${{ matrix.ktor }}
+
   native-windows:
+    needs: changes
+    if: >-
+      always() &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        needs.changes.outputs.code == 'true'
+      )
     name: Native / mingwX64
     runs-on: windows-latest
 
@@ -97,7 +140,15 @@ jobs:
           .\gradlew.bat --no-daemon `
             compileKotlinMingwX64 `
             mingwX64Test
+
   native-macos:
+    needs: changes
+    if: >-
+      always() &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        needs.changes.outputs.code == 'true'
+      )
     name: Native / macosArm64
     runs-on: macos-15
 

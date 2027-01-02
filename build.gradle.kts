@@ -7,6 +7,8 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ktlin.gradle)
     alias(libs.plugins.vanniktech.publish)
+    alias(libs.plugins.kover)
+    alias(libs.plugins.sonarqube)
 }
 
 group = "dev.kurusu"
@@ -147,5 +149,48 @@ tasks
 tasks.withType<Jar>().configureEach {
     from(rootProject.layout.projectDirectory.file("LICENSE")) {
         into("META-INF")
+    }
+}
+
+kover {
+    reports {
+        total {
+            xml { onCheck = true }
+        }
+    }
+}
+
+sonar {
+    properties {
+        property("sonar.projectKey", "ktor-healthz")
+        property("sonar.projectName", "ktor-healthz")
+        property("sonar.organization", "kurusu")
+        property("sonar.host.url", "https://sonarcloud.io")
+
+        property("sonar.sources", "src/commonMain")
+
+        property(
+            "sonar.tests",
+            listOf(
+                "src/commonTest/kotlin",
+                "src/jvmTest/kotlin",
+                "src/linuxX64Test/kotlin",
+                "src/macosArm64Test/kotlin",
+                "src/mingwX64Test/kotlin",
+            ).joinToString(","),
+        )
+
+        property("sonar.sourceEncoding", "UTF-8")
+        property("sonar.kotlin.file.suffixes", ".kt,.kts")
+
+        property(
+            "sonar.coverage.jacoco.xmlReportPaths",
+            "build/reports/kover/report.xml",
+        )
+
+        property(
+            "sonar.junit.reportPaths",
+            "build/test-results/test",
+        )
     }
 }
